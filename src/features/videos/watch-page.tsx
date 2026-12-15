@@ -24,7 +24,7 @@ import {
   sendBarrage,
 } from '@/features/videos/api'
 import { useSession } from '@/features/auth/session'
-import { getUser } from '@/features/users/api'
+import { getUser, isUnavailableUser } from '@/features/users/api'
 import { Comments } from '@/features/comments/comments'
 import { Avatar } from '@/components/layout/shell'
 import { Button } from '@/components/ui/button'
@@ -136,6 +136,7 @@ function WatchVideo({ videoId }: { videoId: string }) {
     )
   if (!query.data) return <EmptyState title="视频不存在" />
   const video = query.data
+  const unavailable = isUnavailableUser(author.error)
   return (
     <div className="page watch-page">
       <div className="watch-breadcrumb">
@@ -295,20 +296,34 @@ function WatchVideo({ videoId }: { videoId: string }) {
         </div>
         <aside className="watch-aside">
           <div className="creator-block">
-            <Link to="/users/$userId" params={{ userId: video.publisherId }}>
-              <Avatar large name={video.publisherName} src={publicImage(author.data?.avatarPath)} />
-            </Link>
-            <div>
-              <Link
-                to="/users/$userId"
-                params={{ userId: video.publisherId }}
-                className="creator-name"
-              >
-                {video.publisherName || '创作者'}
-                <ArrowUpRight size={14} />
+            {unavailable ? (
+              <Avatar large name="用户不可用" />
+            ) : (
+              <Link to="/users/$userId" params={{ userId: video.publisherId }}>
+                <Avatar
+                  large
+                  name={video.publisherName}
+                  src={publicImage(author.data?.avatarPath)}
+                />
               </Link>
-              <p>{author.data?.signature || '用影像，记录生活。'}</p>
-              {author.data && (
+            )}
+            <div>
+              {unavailable ? (
+                <span className="creator-name">用户不可用</span>
+              ) : (
+                <>
+                  <Link
+                    to="/users/$userId"
+                    params={{ userId: video.publisherId }}
+                    className="creator-name"
+                  >
+                    {video.publisherName || '创作者'}
+                    <ArrowUpRight size={14} />
+                  </Link>
+                  <p>{author.data?.signature || '用影像，记录生活。'}</p>
+                </>
+              )}
+              {!unavailable && author.data && (
                 <small>
                   {formatCount(author.data.cntFans)} 位粉丝 · {formatCount(author.data.cntVideos)}{' '}
                   部视频

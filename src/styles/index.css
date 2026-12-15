@@ -716,6 +716,11 @@ p {
   font-weight: 500;
   min-width: 0;
 }
+.account-deletion-confirm input[type='checkbox'] {
+  width: auto;
+  flex-shrink: 0;
+  accent-color: var(--primary);
+}
 input:not([type='file']):not([type='color']):not([type='radio']),
 textarea,
 select {

@@ -3,9 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { CalendarDays, Film, Settings, Users } from 'lucide-react'
 import { useSession } from '@/features/auth/session'
 import { FollowControl } from './follow-control'
-import { getUser } from '@/features/users/api'
+import { getUser, isUnavailableUser } from '@/features/users/api'
 import { Avatar } from '@/components/layout/shell'
-import { ErrorState, Loading, LoginRequired } from '@/components/states'
+import { EmptyState, ErrorState, Loading, LoginRequired } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { formatCount, publicImage } from '@/lib/utils'
 
@@ -20,6 +20,7 @@ export function UserPage() {
   })
   if (!current) return <LoginRequired title="登录后查看个人主页" />
   if (query.isPending) return <Loading />
+  if (isUnavailableUser(query.error)) return <EmptyState title="用户不可用" />
   if (query.isError)
     return (
       <ErrorState

@@ -15,6 +15,8 @@ import { publicImage } from '@/lib/utils'
 import { Avatar } from '@/components/layout/shell'
 import { Button } from '@/components/ui/button'
 import { ErrorState, Loading, LoginRequired } from '@/components/states'
+import type { DeletionOutcome } from '@/features/auth/delete-account'
+import { AccountDeletionResult, AccountDeletionSettings } from './account-deletion'
 const nameSchema = z.object({
   newUsername: z.string().trim().min(2, '昵称至少 2 个字符').max(32, '昵称最多 32 个字符'),
 })
@@ -34,22 +36,14 @@ const emailSchema = z.object({
 export function SettingsPage() {
   const current = useSession()
   const [tab, setTab] = useState<'profile' | 'security'>('profile')
+  const [deletion, setDeletion] = useState<DeletionOutcome>()
   const query = useQuery({
     queryKey: ['user', current?.userId],
     queryFn: ({ signal }) => getUser(current!.userId, signal),
-    enabled: !!current,
+    enabled: !!current && !deletion && tab === 'profile',
   })
+  if (deletion) return <AccountDeletionResult outcome={deletion} />
   if (!current) return <LoginRequired title="登录后管理账户" />
-  if (query.isPending) return <Loading />
-  if (query.isError)
-    return (
-      <ErrorState
-        error={query.error}
-        retry={() => {
-          void query.refetch()
-        }}
-      />
-    )
   return (
     <div className="page settings-page">
       <div className="page-heading">
@@ -76,11 +70,18 @@ export function SettingsPage() {
         </nav>
         <div className="settings-content">
           {tab === 'profile' ? (
-            <ProfileSettings userId={current.userId} user={query.data} />
+            query.isError ? (
+              <ErrorState error={query.error} retry={() => void query.refetch()} />
+            ) : query.data ? (
+              <ProfileSettings key={current.userId} userId={current.userId} user={query.data} />
+            ) : (
+              <Loading />
+            )
           ) : (
             <>
               <PasswordSettings userId={current.userId} />
               <EmailSettings userId={current.userId} />
+              <AccountDeletionSettings key={current.userId} onResult={setDeletion} />
             </>
           )}
         </div>

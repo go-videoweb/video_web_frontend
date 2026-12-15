@@ -1,6 +1,6 @@
 {
-  "backendCommit": "ba2604fd",
-  "sourceSha256": "b1c040bfac090f4b9253c818c0d28f51cb81fbdc2d242b727aa7f2a549ebc6e4",
+  "backendCommit": "eef4eaef",
+  "sourceSha256": "48193775b19aae7f8fda4a3ca3baaf5265f36ef8282efa68734a851f95fe7eab",
   "operations": [
     {
       "id": "Captcha_GetCodeCaptcha",
@@ -91,6 +91,11 @@
       "id": "Follow_UnfollowUser",
       "method": "PUT",
       "path": "/api/v1/{userId}/follow"
+    },
+    {
+      "id": "Identity_DeleteAccount",
+      "method": "POST",
+      "path": "/api/v1/user/account/delete"
     },
     {
       "id": "Identity_Login",

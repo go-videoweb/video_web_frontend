@@ -50,14 +50,14 @@ for (const [url, methods] of Object.entries(schema.paths)) {
   }
 }
 operations.sort((a, b) => a.id.localeCompare(b.id))
-if (operations.length !== 49)
+if (operations.length !== 50)
   throw new Error(`接口数量变化为 ${operations.length}，请重新审查覆盖清单`)
 const effective = JSON.stringify(schema, null, 2) + '\n'
 const generated = astToString(await openapiTS(schema))
 const manifest =
   JSON.stringify(
     {
-      backendCommit: 'ba2604fd',
+      backendCommit: 'eef4eaef',
       sourceSha256: createHash('sha256').update(source).digest('hex'),
       operations,
     },
