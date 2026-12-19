@@ -12,12 +12,26 @@ const comments = new Map<string, Comment[]>()
 const replies = new Map<string, Comment[]>()
 const liked = new Set<string>()
 const profile = { ...demoUser }
-const failure = (code: number, message: string, reason: string) =>
-  HttpResponse.json({ code, reason, message })
+let accountState: 'active' | 'deleted' | 'deleting' = 'active'
+const failure = (
+  code: number,
+  message: string,
+  reason: string,
+  metadata?: Record<string, string>,
+) => HttpResponse.json({ code, reason, message, metadata })
 const ok = (message = '操作成功') => HttpResponse.json({ statusCode: 200, message })
-const authorized = (request: Request) =>
+const hasSessionHeaders = (request: Request) =>
   request.headers.get('Authorization') === 'Bearer demo-access' &&
   request.headers.get('Refresh-Token') === 'Bearer demo-refresh'
+const authorized = (request: Request) => accountState === 'active' && hasSessionHeaders(request)
+const accountUnavailable = () =>
+  accountState === 'deleted'
+    ? failure(ErrorCode.SessionUserNotFound, '当前登录账号不存在', 'SESSION_USER_NOT_FOUND')
+    : failure(
+        ErrorCode.UserAccountUnavailable,
+        '账号正在注销或已不可用',
+        'USER_ACCOUNT_UNAVAILABLE',
+      )
 const list = (id: string) => {
   if (!comments.has(id)) {
     comments.set(
@@ -76,6 +90,7 @@ export const handlers = [
   http.post(`${base}/user/login`, async ({ request }) => {
     const body = (await request.json()) as { username?: string; password?: string }
     await delay(120)
+    if (accountState !== 'active') return accountUnavailable()
     return body.username && body.password
       ? HttpResponse.json({
           statusCode: 200,
@@ -90,6 +105,7 @@ export const handlers = [
   }),
   http.post(`${base}/user/register`, async () => {
     await delay(100)
+    accountState = 'active'
     return HttpResponse.json({
       statusCode: 200,
       msg: 'success',
@@ -97,6 +113,32 @@ export const handlers = [
     })
   }),
   http.post(`${base}/user/:userId/logout`, () => ok()),
+  http.post(`${base}/user/account/delete`, async ({ request }) => {
+    if (!hasSessionHeaders(request)) return failure(ErrorCode.TokenMissing, '请先登录', 'token缺失')
+    if (accountState !== 'active') return accountUnavailable()
+    const { password } = (await request.json()) as { password?: string }
+    if (!password) return failure(ErrorCode.UserPasswordEmpty, '请输入当前密码', '密码为空')
+    const outcome = sessionStorage.getItem('vw.demo.deletionOutcome')
+    if (outcome === 'unknown') return HttpResponse.error()
+    if (outcome === 'scheduled' || outcome === 'not-scheduled') {
+      accountState = 'deleting'
+      const scheduled = outcome === 'scheduled'
+      return failure(
+        scheduled
+          ? ErrorCode.AccountDeletionRetryScheduled
+          : ErrorCode.AccountDeletionRetryPublishFailed,
+        scheduled ? '注销尚未完成，已安排重试' : '注销未完成且重试消息发送失败',
+        scheduled ? 'ACCOUNT_DELETION_RETRY_SCHEDULED' : 'ACCOUNT_DELETION_RETRY_PUBLISH_FAILED',
+        {
+          account_deleting: 'true',
+          retry_scheduled: String(scheduled),
+          ...(scheduled && { retry_count: '1' }),
+        },
+      )
+    }
+    accountState = 'deleted'
+    return HttpResponse.json({ statusCode: 200, msg: '用户注销成功' })
+  }),
   http.get(`${base}/captcha/codeCaptcha`, ({ request }) =>
     ['register', 'change_email', 'reset_password'].includes(
       new URL(request.url).searchParams.get('purpose') ?? '',
@@ -185,7 +227,9 @@ export const handlers = [
                   ],
           },
         })
-      : failure(ErrorCode.TokenMissing, '请先登录', 'token缺失'),
+      : hasSessionHeaders(request)
+        ? accountUnavailable()
+        : failure(ErrorCode.TokenMissing, '请先登录', 'token缺失'),
   ),
   http.post(`${base}/userinfo/:userId/:action`, async ({ request, params }) => {
     if (!authorized(request)) return failure(ErrorCode.TokenMissing, '请先登录', 'token缺失')

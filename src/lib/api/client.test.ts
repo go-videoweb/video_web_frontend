@@ -179,6 +179,18 @@ describe('API 契约与会话', () => {
     await expect(request('/private')).rejects.toMatchObject({ code: ErrorCode.TokenInvalid })
     expect(session.get()).toBeNull()
   })
+  it.each([
+    [3136, 'SESSION_USER_NOT_FOUND', true],
+    [4149, 'USER_ACCOUNT_UNAVAILABLE', true],
+    [4148, 'USER_NOT_FOUND', false],
+  ])('按 %s 区分当前会话失效和目标资料不可用', async (code, reason, clearsSession) => {
+    session.set(identity)
+    const fetch = vi.fn().mockResolvedValue(json({ code, reason }))
+    vi.stubGlobal('fetch', fetch)
+    await expect(request('/userinfo/42')).rejects.toMatchObject({ code, reason })
+    expect(session.get()).toEqual(clearsSession ? null : identity)
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
   it('下载接口的纯文本 JSON 错误不会被保存成视频', async () => {
     vi.stubGlobal(
       'fetch',

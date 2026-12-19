@@ -18,6 +18,7 @@ import { toast } from 'sonner'
 import { useSession } from '@/features/auth/session'
 import { getUser } from '@/features/users/api'
 import { createVideo, getUploadStatus, uploadMedia } from './api'
+import { draftKey, removeUploadDraft } from './draft-storage'
 import { config } from '@/lib/config'
 import { errorMessage } from '@/lib/api/client'
 import { Button } from '@/components/ui/button'
@@ -29,7 +30,6 @@ const schema = z.object({
   category: z.string().min(1),
   tags: z.string().max(200),
 })
-const draftKey = (userId: string) => `vw.${config.demo ? 'demo.' : ''}upload.${userId}`
 const draftSchema = z.object({
   userId: z.string(),
   videoId: z.string().regex(/^[1-9]\d*$/),
@@ -359,7 +359,7 @@ function UploadForm({ userId }: { userId: string }) {
             <Button
               variant="ghost"
               onClick={() => {
-                localStorage.removeItem(draftKey(userId))
+                removeUploadDraft(userId)
                 setDraft(null)
                 setVideo(null)
                 setCover(null)

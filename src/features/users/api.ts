@@ -1,7 +1,13 @@
 import { z } from 'zod'
-import { request } from '@/lib/api/client'
+import { ApiError, request } from '@/lib/api/client'
+import { ErrorCode } from '@/lib/api/error-codes'
 import { userSchema } from '@/lib/api/models'
 import { positiveId } from '@/lib/utils'
+
+/** 资料目标不可用时保留浏览者会话，其他故障交给各页面处理。 */
+export function isUnavailableUser(error: unknown) {
+  return error instanceof ApiError && error.code === ErrorCode.UserNotFound
+}
 
 /** 用户资料仅按公开契约映射，不把头像文件系统路径转成 URL。 */
 export async function getUser(id: string, signal?: AbortSignal) {

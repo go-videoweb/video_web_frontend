@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ThumbsUp, Send, MessageSquare } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSession } from '@/features/auth/session'
-import { getUser } from '@/features/users/api'
+import { getUser, isUnavailableUser } from '@/features/users/api'
 import { Avatar } from '@/components/layout/shell'
 import { LoadNext } from '@/components/load-next'
 import { Button } from '@/components/ui/button'
@@ -235,7 +235,10 @@ function CommentItem({
     queryFn: ({ signal }) => getUser(item.publisherId, signal),
     staleTime: 300_000,
   })
-  const name = author.data?.userName || `用户 ${item.publisherId.slice(-6)}`
+  const unavailable = isUnavailableUser(author.error)
+  const name = unavailable
+    ? '用户不可用'
+    : author.data?.userName || `用户 ${item.publisherId.slice(-6)}`
   const liked = reaction?.isUpvoted ?? item.isUpvoted
   const action = useMutation({
     mutationFn: () => upvoteComment(videoId, item.commentId, !liked),
@@ -244,11 +247,19 @@ function CommentItem({
   })
   return (
     <article className="comment-item">
-      <Avatar name={name} src={publicImage(author.data?.avatarPath)} />
+      <Avatar name={name} src={unavailable ? undefined : publicImage(author.data?.avatarPath)} />
       <div className="comment-content">
-        <Link className="comment-author" to="/users/$userId" params={{ userId: item.publisherId }}>
-          {name}
-        </Link>
+        {unavailable ? (
+          <span className="comment-author">{name}</span>
+        ) : (
+          <Link
+            className="comment-author"
+            to="/users/$userId"
+            params={{ userId: item.publisherId }}
+          >
+            {name}
+          </Link>
+        )}
         {item.reference && (
           <blockquote className="comment-text line-clamp-2">
             {item.reference.unavailable ? '原评论不可用' : item.reference.content}

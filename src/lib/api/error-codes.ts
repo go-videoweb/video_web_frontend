@@ -1,4 +1,4 @@
-/** 后端 f6cfcc39 中前端会话策略及模拟响应使用的业务码；不等于 HTTP 状态码。 */
+/** 网关业务响应与模拟数据共用的业务码，独立于 HTTP 状态码。 */
 export const ErrorCode = {
   Internal: 3001,
   LoggedOut: 3002,
@@ -19,6 +19,7 @@ export const ErrorCode = {
   Unauthorized: 3127,
   UserIdMissing: 3128,
   InvalidUserIdUnauthorized: 3129,
+  SessionUserNotFound: 3136,
   UserNameEmpty: 4003,
   UserPasswordEmpty: 4004,
   UserPasswordError: 4006,
@@ -32,6 +33,12 @@ export const ErrorCode = {
   FollowListNotFound: 4132,
   DefaultFollowListDelete: 4136,
   FollowNotFound: 4139,
+  UserNotFound: 4148,
+  UserAccountUnavailable: 4149,
+  AccountDeletionConflict: 4150,
+  AccountDeletionRetryPublishFailed: 4157,
+  AccountDeletionRetryScheduled: 4158,
+  AccountDeletionFailed: 4159,
   VideoUploadForbidden: 5106,
   CoverUploadStage: 5107,
   FileUploadStage: 5108,
@@ -56,6 +63,8 @@ const authenticationCodes = new Set<number>([
   ErrorCode.Unauthorized,
   ErrorCode.UserIdMissing,
   ErrorCode.InvalidUserIdUnauthorized,
+  ErrorCode.SessionUserNotFound,
+  ErrorCode.UserAccountUnavailable,
   // 保留旧业务响应的兼容分类；真实 HTTP 状态仍由请求层独立检查。
   401,
   403,
